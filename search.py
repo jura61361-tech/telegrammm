@@ -9,17 +9,17 @@ KHMER_REGEX = re.compile(r"[\u1780-\u17FF]")
 # Topic keyword mappings (Khmer & English)
 TOPIC_KEYWORDS = {
     "pregnancy_children": [
-        "មានផ្ទៃពោះ", "ពពោះ", "ឆ្លងទន្លេ", "សម្រាលកូន", "កូនតូច", "កុមារ", "ទារក", "សៀវភៅផ្កាឈូក",
-        "pregnant", "pregnancy", "child", "children", "baby", "infant", "maternal", "birth"
+        "មានផ្ទៃពោះ", "ពពោះ", "ឆ្លងទន្លេ", "សម្រាលកូន", "សម្រាល", "ទើបកើត", "កើត", "កូនតូច", "កូន", "កុមារ", "ទារក", "សៀវភៅផ្កាឈូក", "មាតា", "២ឆ្នាំ", "2ឆ្នាំ",
+        "pregnant", "pregnancy", "child", "children", "baby", "infant", "maternal", "birth", "newborn"
     ],
     "disability": [
         "ពិការ", "ពិការភាព", "ជនពិការ", "disabled", "disability", "handicapped"
     ],
     "elderly": [
-        "ចាស់", "ចាស់ជរា", "មនុស្សចាស់", "៦០", "60", "elderly", "old age", "senior", "aging"
+        "ចាស់", "ចាស់ជរា", "មនុស្សចាស់", "៦០", "60", "យាយ", "តា", "elderly", "old age", "senior", "aging"
     ],
     "scholarship": [
-        "អាហារូបករណ៍", "សិស្ស", "ចូលរៀន", "បឋម", "អនុវិទ្យាល័យ", "វិទ្យាល័យ",
+        "អាហារូបករណ៍", "សិស្ស", "ចូលរៀន", "រៀន", "សាលា", "បឋម", "អនុវិទ្យាល័យ", "វិទ្យាល័យ",
         "scholarship", "student", "study", "school", "education"
     ],
     "vocational_training": [
@@ -27,22 +27,22 @@ TOPIC_KEYWORDS = {
         "vocational", "technical training", "skill"
     ],
     "equity_card": [
-        "ប័ណ្ណសមធម៌", "បណ្ណសមធម៌", "ក្រ១", "ក្រ២", "ក្រីក្រ", "idpoor", "IDPoor",
+        "ប័ណ្ណសមធម៌", "បណ្ណសមធម៌", "ប័ណ្ណ", "បណ្ណ", "សមធម៌", "ក្រ១", "ក្រ២", "ក្រីក្រ", "ក្រ", "idpoor", "IDPoor",
         "equity card", "poor card", "poverty"
     ],
     "family_package": [
-        "កញ្ចប់គ្រួសារ", "គ្រួសារ", "ឧបត្ថម្ភគោល", "៣៤០០០", "34000",
+        "កញ្ចប់គ្រួសារ", "កញ្ចប់", "គ្រួសារ", "ឧបត្ថម្ភគោល", "៣៤០០០", "34000",
         "family package", "family", "household"
     ],
     "hiv_aids": [
         "អេដស៍", "មេរោគអេដស៍", "hiv", "aids", "HIV", "AIDS"
     ],
     "faq": [
-        "បើកប្រាក់", "ដកប្រាក់", "វីង", "Wing", "wing", "sms", "SMS", "កូដ", "ផុតកំណត់",
+        "បើកប្រាក់", "ដកប្រាក់", "បើកលុយ", "ដកលុយ", "វីង", "Wing", "wing", "sms", "SMS", "កូដ", "ផុតកំណត់",
         "withdraw", "cash", "how to get", "receive money"
     ],
     "contact": [
-        "ទូរស័ព្ទ", "លេខ", "ទំនាក់ទំនង", "អាសយដ្ឋាន", "អ៊ីម៉ែល", "ហតឡាញ", "ទីស្នាក់ការ",
+        "ទូរស័ព្ទ", "លេខ", "ទំនាក់ទំនង", "អាសយដ្ឋាន", "អ៊ីម៉ែល", "ហតឡាញ", "ទីស្នាក់ការ", "សាលាឃុំ",
         "phone", "contact", "hotline", "address", "email", "call", "office"
     ],
     "about_nsaf": [

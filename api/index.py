@@ -15,7 +15,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from telegram import Update
 import config
-from bot import build_application
+from bot import build_application, setup_bot_commands
 from knowledge_base import kb
 
 logger = logging.getLogger("nsaf_bot.webhook")
@@ -39,6 +39,7 @@ async def get_initialized_app():
     if _app is None:
         _app = build_application()
         await _app.initialize()
+        await setup_bot_commands(_app.bot)
         logger.info("Telegram Application initialized for webhook.")
     return _app
 

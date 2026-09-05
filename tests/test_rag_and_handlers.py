@@ -102,8 +102,38 @@ class TestNSAFRAG(unittest.TestCase):
         """Verify bot application registers all commands, callbacks, and error handler."""
         app = build_application(token="123456789:ABCdefGHIjklMNOpqrSTUvwxYZ123456789")
         handlers = app.handlers.get(0, [])
-        # 9 CommandHandlers + 1 CallbackQueryHandler + 1 MessageHandler = 11 handlers
-        self.assertGreaterEqual(len(handlers), 11)
+        # 10 CommandHandlers (/menu, /start, /help, /programs, /faq, /contact, /about, /news, /documents, /reset)
+        # + 1 CallbackQueryHandler + 1 MessageHandler = 12 handlers
+        self.assertGreaterEqual(len(handlers), 12)
+
+    def test_menu_keyboard_and_commands(self):
+        """Verify main menu keyboard and BOT_COMMANDS configuration."""
+        from bot import BOT_COMMANDS
+        from telegram_handlers import get_main_menu_keyboard, MAIN_MENU_TEXT
+
+        # Verify BOT_COMMANDS list
+        command_names = [cmd.command for cmd in BOT_COMMANDS]
+        self.assertIn("menu", command_names)
+        self.assertIn("start", command_names)
+        self.assertIn("programs", command_names)
+        self.assertIn("faq", command_names)
+        self.assertIn("contact", command_names)
+        self.assertIn("reset", command_names)
+        self.assertEqual(len(BOT_COMMANDS), 10)
+
+        # Verify main menu keyboard
+        markup = get_main_menu_keyboard()
+        self.assertIsNotNone(markup.inline_keyboard)
+        callbacks = [btn.callback_data for row in markup.inline_keyboard for btn in row]
+        self.assertIn("menu_programs", callbacks)
+        self.assertIn("menu_faq", callbacks)
+        self.assertIn("menu_contact", callbacks)
+        self.assertIn("menu_news", callbacks)
+        self.assertIn("menu_docs", callbacks)
+        self.assertIn("menu_about", callbacks)
+        self.assertIn("menu_help", callbacks)
+        self.assertIn("menu_reset", callbacks)
+        self.assertIn("មឺនុយចម្បង", MAIN_MENU_TEXT)
 
 
 if __name__ == "__main__":

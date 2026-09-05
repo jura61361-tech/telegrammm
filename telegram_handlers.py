@@ -24,6 +24,7 @@ Welcome to the official information assistant for Cambodia's National Social Ass
 
 ---
 📋 **ពាក្យបញ្ជាផ្លូវការ / Official Commands:**
+• /menu - បង្ហាញមឺនុយចម្បងអន្តរកម្ម (Interactive Main Menu)
 • /programs - បង្ហាញបញ្ជីកម្មវិធីជំនួយសង្គម (Show All Programs)
 • /faq - សំណួរដែលសួរញឹកញាប់ (Frequently Asked Questions)
 • /contact - ព័ត៌មានទំនាក់ទំនង និងលេខទូរស័ព្ទ (Contact & Hotlines)
@@ -48,6 +49,7 @@ HELP_TEXT = """ℹ️ **សេចក្តីណែនាំអំពីកា�
 • «តើត្រូវធ្វើដូចម្តេចទើបបានប័ណ្ណសមធម៌?»
 
 🔹 **ពាក្យបញ្ជាផ្លូវការ (Commands):**
+• `/menu` : មឺនុយចម្បងអន្តរកម្ម (Main Menu)
 • `/programs` : មើលកម្មវិធីជំនួយសង្គមទាំងអស់តាមរយៈប៊ូតុងចុច
 • `/faq` : មើលសំណួរ-ចម្លើយដែលសួរញឹកញាប់
 • `/contact` : លេខទូរស័ព្ទទាន់ហេតុការណ៍ (Hotline), អ៊ីម៉ែល, និងទីស្នាក់ការ
@@ -89,6 +91,36 @@ CONTACT_TEXT = """📞 **ព័ត៌មានទំនាក់ទំនងផ�
 """
 
 
+MAIN_MENU_TEXT = """📋 **មឺនុយចម្បង - មូលនិធិជាតិជំនួយសង្គម (ម.ជ.ជ. / NSAF)**
+*Main Interactive Menu*
+
+សូមជ្រើសរើសជម្រើសខាងក្រោម ដើម្បីស្វែងយល់ព័ត៌មានលម្អិត ឬចុចប៊ូតុង **Menu** នៅខាងឆ្វេងប្រអប់សារ៖
+*(Please select an option below or use the blue **Menu** button)*"""
+
+
+def get_main_menu_keyboard() -> InlineKeyboardMarkup:
+    """Construct inline keyboard for /menu (Main Menu)."""
+    keyboard = [
+        [
+            InlineKeyboardButton("👨‍👩‍👧‍👦 កម្មវិធីជំនួយសង្គម", callback_data="menu_programs"),
+            InlineKeyboardButton("❓ សំណួរញឹកញាប់ (FAQ)", callback_data="menu_faq"),
+        ],
+        [
+            InlineKeyboardButton("📞 ទំនាក់ទំនង & Hotline", callback_data="menu_contact"),
+            InlineKeyboardButton("📢 ព័ត៌មានថ្មីៗ", callback_data="menu_news"),
+        ],
+        [
+            InlineKeyboardButton("📚 ឯកសារបទដ្ឋានគតិយុត្ត", callback_data="menu_docs"),
+            InlineKeyboardButton("🏛️ អំពី ម.ជ.ជ. (NSAF)", callback_data="menu_about"),
+        ],
+        [
+            InlineKeyboardButton("ℹ️ របៀបប្រើប្រាស់ (Help)", callback_data="menu_help"),
+            InlineKeyboardButton("🔄 សម្អាតការសន្ទនា (Reset)", callback_data="menu_reset"),
+        ],
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
+
 def get_programs_keyboard() -> InlineKeyboardMarkup:
     """Construct inline keyboard for /programs."""
     keyboard = [
@@ -110,6 +142,7 @@ def get_programs_keyboard() -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton("📞 ទំនាក់ទំនង NSAF", callback_data="prog_contact"),
+            InlineKeyboardButton("🔙 មឺនុយចម្បង", callback_data="main_menu"),
         ],
     ]
     return InlineKeyboardMarkup(keyboard)
@@ -122,11 +155,22 @@ def get_faq_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton("📩 បាត់កូដសម្ងាត់ ឬមិនបានសារ SMS?", callback_data="faq_sms")],
         [InlineKeyboardButton("⏳ តើមានរយៈពេលប៉ុន្មានថ្ងៃក្នុងការបើកប្រាក់?", callback_data="faq_deadline")],
         [InlineKeyboardButton("📝 របៀបស្នើសុំធ្វើប័ណ្ណសមធម៌?", callback_data="prog_equity")],
+        [InlineKeyboardButton("🔙 ត្រឡប់ទៅមឺនុយចម្បង (Main Menu)", callback_data="main_menu")],
     ]
     return InlineKeyboardMarkup(keyboard)
 
 
 # Command Handlers
+async def menu_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Handler for /menu command."""
+    if update.message:
+        await update.message.reply_text(
+            MAIN_MENU_TEXT,
+            parse_mode=ParseMode.MARKDOWN,
+            reply_markup=get_main_menu_keyboard(),
+        )
+
+
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /start command."""
     if update.message:
@@ -265,6 +309,97 @@ async def button_callback_handler(update: Update, context: ContextTypes.DEFAULT_
         "faq_sms": ("faq", "📩 ករណីបាត់កូដ SMS"),
         "faq_deadline": ("faq", "⏳ សុពលភាពនៃការបើកប្រាក់"),
     }
+
+    if data == "main_menu":
+        await query.message.reply_text(
+            MAIN_MENU_TEXT,
+            parse_mode=ParseMode.MARKDOWN,
+            reply_markup=get_main_menu_keyboard(),
+        )
+        return
+
+    if data == "menu_programs":
+        await query.message.reply_text(
+            "🇰🇭 **កម្មវិធីជាតិជំនួយសង្គម ម.ជ.ជ. (NSAF Programs)**\n\n"
+            "សូមជ្រើសរើសកម្មវិធីដែលលោកអ្នកចង់ស្វែងយល់បន្ថែម៖",
+            parse_mode=ParseMode.MARKDOWN,
+            reply_markup=get_programs_keyboard(),
+        )
+        return
+
+    if data == "menu_faq":
+        await query.message.reply_text(
+            "❓ **សំណួរដែលសួរញឹកញាប់ (NSAF FAQs)**\n\n"
+            "សូមចុចលើប្រធានបទសំណួរខាងក្រោម ដើម្បីពិនិត្យចម្លើយផ្លូវការ៖",
+            parse_mode=ParseMode.MARKDOWN,
+            reply_markup=get_faq_keyboard(),
+        )
+        return
+
+    if data == "menu_contact":
+        await query.message.reply_text(
+            CONTACT_TEXT,
+            parse_mode=ParseMode.MARKDOWN,
+            disable_web_page_preview=True,
+        )
+        return
+
+    if data == "menu_news":
+        news_items = kb.get_by_category("announcements")
+        if news_items:
+            item = news_items[0]
+            text = (
+                f"📢 **{item.get('title')}**\n\n"
+                f"{item.get('answer')}\n\n"
+                f"📌 **ប្រភពផ្លូវការ:**\n[{item.get('source_title')}]({item.get('source_url')})"
+            )
+        else:
+            text = "📢 **សេចក្តីជូនដំណឹង ម.ជ.ជ.៖** ការបើកផ្តល់ប្រាក់ឧបត្ថម្ភកញ្ចប់គ្រួសារត្រូវបានដំណើរការចាប់ពីថ្ងៃទី២៥ នៃខែនីមួយៗតទៅ។"
+        await query.message.reply_text(
+            text,
+            parse_mode=ParseMode.MARKDOWN,
+            disable_web_page_preview=True,
+        )
+        return
+
+    if data == "menu_docs":
+        doc_items = kb.get_by_category("documents")
+        parts = ["📚 **ឯកសារ និងលិខិតបទដ្ឋានគតិយុត្ត ម.ជ.ជ. (Official Documents)**\n"]
+        for d in doc_items:
+            parts.append(f"• **{d.get('title')}**\n  {d.get('answer')}\n  🔗 [តំណភ្ជាប់ឯកសារផ្លូវការ]({d.get('source_url')})\n")
+        parts.append("📌 គេហទំព័រច្បាប់ពេញលេញ៖ https://nsaf.gov.kh/")
+        await query.message.reply_text(
+            "\n".join(parts),
+            parse_mode=ParseMode.MARKDOWN,
+            disable_web_page_preview=True,
+        )
+        return
+
+    if data == "menu_about":
+        await query.message.reply_text(
+            ABOUT_TEXT,
+            parse_mode=ParseMode.MARKDOWN,
+            disable_web_page_preview=True,
+        )
+        return
+
+    if data == "menu_help":
+        await query.message.reply_text(
+            HELP_TEXT,
+            parse_mode=ParseMode.MARKDOWN,
+            disable_web_page_preview=True,
+        )
+        return
+
+    if data == "menu_reset":
+        user_id = update.effective_user.id
+        conversation_manager.reset(user_id)
+        await query.message.reply_text(
+            "🔄 **បានសម្អាតប្រវត្តិសន្ទនារបស់អ្នករួចរាល់ហើយ!**\n"
+            "*(Your conversation memory has been cleared. You can start a fresh topic!)*",
+            parse_mode=ParseMode.MARKDOWN,
+        )
+        return
 
     if data in category_map:
         cat_key, title = category_map[data]

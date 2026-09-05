@@ -1,7 +1,7 @@
-"""Gemini AI RAG integration for NSAF Telegram Bot."""
+"""Gemini AI RAG integration for NSAF Telegram Bot with model fallback and resilient offline-safe knowledge responses."""
 
 import logging
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from google import genai
 from google.genai import types
 from google.genai.errors import APIError, ClientError, ServerError
@@ -10,6 +10,8 @@ from config import GEMINI_API_KEY, MODEL_NAME
 from search import format_context_for_prompt, search_knowledge
 
 logger = logging.getLogger("nsaf_bot.gemini")
+
+CANDIDATE_MODELS = [MODEL_NAME, "gemini-3.6-flash", "gemini-3.7-flash", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
 
 BASE_SYSTEM_INSTRUCTION = """You are the official information assistant for Cambodia's National Social Assistance Fund (NSAF / មូលនិធិជាតិជំនួយសង្គម - ម.ជ.ជ.).
 
@@ -44,13 +46,29 @@ https://nsaf.gov.kh/...
 """
 
 
+def format_direct_knowledge_response(items: List[Dict[str, Any]]) -> str:
+    """Fallback to direct verified knowledge item when AI service is overloaded."""
+    if not items:
+        return (
+            "ℹ️ សូមជម្រាបជូន៖ ព័ត៌មានលម្អិតអំពីប្រធានបទនេះ សូមចូលមើលគេហទំព័រផ្លូវការ NSAF "
+            "https://nsaf.gov.kh ឬទាក់ទងមកកាន់ Hotline ០៩២ ២១៩ ៨៨៨ / 1419។"
+        )
+    top_item = items[0]
+    return (
+        f"📋 **{top_item.get('title')}**\n\n"
+        f"{top_item.get('answer')}\n\n"
+        f"📌 **ប្រភពផ្លូវការ:**\n"
+        f"[{top_item.get('source_title')}]({top_item.get('source_url')})\n\n"
+        f"*(សម្គាល់៖ ព័ត៌មានខាងលើដកស្រង់ដោយផ្ទាល់ពីមូលដ្ឋានទិន្នន័យ NSAF ផ្លូវការ)*"
+    )
+
+
 class ConversationManager:
     """Manages isolated conversation histories and Gemini chat instances per user."""
 
     def __init__(self) -> None:
-        # user_id -> list of {"role": "user"|"model", "text": "..."}
         self._histories: Dict[int, List[Dict[str, str]]] = {}
-        self.max_history = 6  # keep last 6 turns (3 exchanges) for cost control
+        self.max_history = 6
 
     def add_message(self, user_id: int, role: str, text: str) -> None:
         """Append message to user conversation history."""
@@ -75,10 +93,9 @@ conversation_manager = ConversationManager()
 
 
 class GeminiRAGService:
-    """Service to handle RAG-augmented generation using Gemini API."""
+    """Service to handle RAG-augmented generation with resilient fallbacks."""
 
     def __init__(self) -> None:
-        self.model_name = MODEL_NAME
         self.client: Optional[genai.Client] = None
         self._init_client()
 
@@ -94,21 +111,18 @@ class GeminiRAGService:
         """
         Execute RAG workflow:
         1. Retrieve relevant knowledge items.
-        2. Format context and system instruction.
-        3. Include conversation history.
-        4. Generate grounded answer via Gemini.
+        2. Try generating via Gemini (with candidate models).
+        3. Fall back gracefully to direct knowledge base if AI model is temporarily overloaded.
         """
-        if not self.client:
-            self._init_client()
-            if not self.client:
-                return (
-                    "⚠️ **មិនទាន់មាន Gemini API Key នៅឡើយទេ / No API Key Configured**\n\n"
-                    "សូមកំណត់ `GEMINI_API_KEY` នៅក្នុងឯកសារ `.env` ដើម្បីឱ្យ Bot អាចដំណើរការបាន។"
-                )
-
         # 1. Retrieve relevant knowledge items from Knowledge Base
         relevant_items = search_knowledge(user_query, top_k=3)
         context_str = format_context_for_prompt(relevant_items)
+
+        if not self.client:
+            self._init_client()
+            if not self.client:
+                # If no Gemini key configured, return direct knowledge item
+                return format_direct_knowledge_response(relevant_items)
 
         # 2. Build augmented prompt
         augmented_instruction = (
@@ -127,46 +141,34 @@ class GeminiRAGService:
         chat_contents.append(f"User Question: {user_query}")
         full_user_input = "\n\n".join(chat_contents)
 
-        # 4. Generate response
-        try:
-            response = await self.client.aio.models.generate_content(
-                model=self.model_name,
-                contents=full_user_input,
-                config=types.GenerateContentConfig(
-                    system_instruction=augmented_instruction,
-                    temperature=0.2,  # Grounded, highly accurate and factual
-                ),
-            )
-
-            answer = response.text.strip() if response and response.text else (
-                "សូមអភ័យទោស ខ្ញុំមិនអាចបង្កើតចម្លើយបានទេនៅពេលនេះ។ សូមសាកល្បងសួរសំណួរម្តងទៀត។"
-            )
-
-            # Record in conversation memory
-            conversation_manager.add_message(user_id, "user", user_query)
-            conversation_manager.add_message(user_id, "model", answer)
-
-            return answer
-
-        except ClientError as ce:
-            logger.error(f"ClientError from Gemini: {ce}")
-            error_str = str(ce)
-            if "RESOURCE_EXHAUSTED" in error_str or "429" in error_str:
-                return (
-                    "⏳ **សំណើមានចំនួនច្រើនលើសកំណត់ (Rate Limit / Quota Exceeded)**\n\n"
-                    "សូមរង់ចាំប្រហែល ១ នាទី រួចសាកល្បងសួរសំណួររបស់អ្នកម្តងទៀត។\n"
-                    "*(Please wait a moment and try again).* "
+        # 4. Generate response with candidate model fallback
+        last_error = None
+        for model in CANDIDATE_MODELS:
+            try:
+                response = await self.client.aio.models.generate_content(
+                    model=model,
+                    contents=full_user_input,
+                    config=types.GenerateContentConfig(
+                        system_instruction=augmented_instruction,
+                        temperature=0.2,
+                    ),
                 )
-            return (
-                "⚠️ **មានបញ្ហាក្នុងការផ្ញើសំណើទៅកាន់ម៉ាស៊ីនមេ AI**\n\n"
-                "សូមព្យាយាមសួរម្តងទៀត ឬប្រើពាក្យបញ្ជា `/reset` ដើម្បីចាប់ផ្តើមឡើងវិញ។"
-            )
-        except Exception as exc:
-            logger.exception(f"Unexpected error in generate_answer: {exc}")
-            return (
-                "⚠️ **សូមអភ័យទោស មានបញ្ហាបច្ចេកទេសមិនរំពឹងទុកមួយបានកើតឡើង។**\n"
-                "សូមទាក់ទងមកកាន់ខ្សែទូរស័ព្ទទាន់ហេតុការណ៍ NSAF ០៩២ ២១៩ ៨៨៨ ឬ 1419។"
-            )
+
+                if response and response.text:
+                    answer = response.text.strip()
+                    # Record in conversation memory
+                    conversation_manager.add_message(user_id, "user", user_query)
+                    conversation_manager.add_message(user_id, "model", answer)
+                    return answer
+
+            except Exception as exc:
+                last_error = exc
+                logger.warning(f"Model {model} failed with error: {exc}. Trying fallback...")
+                continue
+
+        logger.error(f"All candidate models failed: {last_error}. Falling back to direct knowledge base.")
+        # Fallback to direct verified knowledge item so citizen always receives a useful answer
+        return format_direct_knowledge_response(relevant_items)
 
 
 # Global RAG service instance

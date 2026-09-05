@@ -10,7 +10,8 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 from telegram import Bot
-from src import config
+import config
+from bot import setup_bot_commands
 
 
 async def show_webhook_info(bot: Bot) -> None:
@@ -30,7 +31,7 @@ async def show_webhook_info(bot: Bot) -> None:
 
 
 async def set_webhook_url(bot: Bot, url: str, secret: str = "") -> None:
-    """Set the Telegram webhook URL."""
+    """Set the Telegram webhook URL and configure bot commands."""
     clean_url = url.rstrip("/")
     # If the user only gave domain (e.g. https://nsaf-bot.vercel.app), use the root or /api/index
     if not clean_url.startswith("https://"):
@@ -48,6 +49,9 @@ async def set_webhook_url(bot: Bot, url: str, secret: str = "") -> None:
         print(f"✅ Successfully set Telegram Webhook to: {clean_url}")
         if secret_token:
             print("🔒 Webhook secret token configured.")
+        print("⚙️  Configuring bot commands and Menu button...")
+        await setup_bot_commands(bot)
+        print("✅ Bot commands and Menu button configured successfully.")
     else:
         print("❌ Failed to set webhook.")
 
@@ -65,7 +69,7 @@ async def delete_webhook_url(bot: Bot) -> None:
 def main() -> None:
     """Parse arguments and manage webhook."""
     parser = argparse.ArgumentParser(
-        description="Manage Telegram Bot Webhook for Vercel Deployment."
+        description="Manage Telegram Bot Webhook and Menu for Vercel Deployment."
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument(
@@ -82,6 +86,11 @@ def main() -> None:
         "--info",
         action="store_true",
         help="Display current webhook information from Telegram",
+    )
+    group.add_argument(
+        "--menu",
+        action="store_true",
+        help="Configure Telegram Bot Menu button and official commands",
     )
     parser.add_argument(
         "--secret",
@@ -105,6 +114,10 @@ def main() -> None:
                 await set_webhook_url(bot, args.set, args.secret)
             elif args.delete:
                 await delete_webhook_url(bot)
+            elif args.menu:
+                print("Configuring bot commands and Telegram Menu button...")
+                await setup_bot_commands(bot)
+                print("✅ Telegram Menu button and commands configured successfully!")
 
     asyncio.run(run())
 

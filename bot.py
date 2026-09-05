@@ -1,6 +1,7 @@
 """Main application builder and entry point for NSAF Telegram Bot."""
 
 import logging
+from telegram import Bot, BotCommand, MenuButtonCommands
 from telegram.ext import (
     Application,
     ApplicationBuilder,
@@ -20,6 +21,7 @@ from telegram_handlers import (
     faq_command,
     handle_text_message,
     help_command,
+    menu_command,
     news_command,
     programs_command,
     reset_command,
@@ -28,6 +30,29 @@ from telegram_handlers import (
 
 logger = logging.getLogger("nsaf_bot")
 
+BOT_COMMANDS = [
+    BotCommand("menu", "📋 មឺនុយចម្បង (Main Menu)"),
+    BotCommand("programs", "👨‍👩‍👧‍👦 កម្មវិធីជំនួយសង្គម (Programs)"),
+    BotCommand("faq", "❓ សំណួរញឹកញាប់ (FAQ)"),
+    BotCommand("contact", "📞 ទំនាក់ទំនង & Hotline (Contact)"),
+    BotCommand("news", "📢 ព័ត៌មាន & សេចក្តីជូនដំណឹង (News)"),
+    BotCommand("documents", "📚 ឯកសារបទដ្ឋានគតិយុត្ត (Documents)"),
+    BotCommand("about", "🏛️ អំពី ម.ជ.ជ. (About NSAF)"),
+    BotCommand("reset", "🔄 សម្អាតការសន្ទនា (Reset Chat)"),
+    BotCommand("help", "ℹ️ របៀបប្រើប្រាស់ (User Guide)"),
+    BotCommand("start", "🚀 ចាប់ផ្តើម (Start Bot)"),
+]
+
+
+async def setup_bot_commands(bot: Bot) -> None:
+    """Register official commands and configure the Telegram Menu button."""
+    try:
+        await bot.set_my_commands(BOT_COMMANDS)
+        await bot.set_chat_menu_button(menu_button=MenuButtonCommands())
+        logger.info("Successfully registered bot commands and configured Menu button.")
+    except Exception as exc:
+        logger.warning(f"Failed to register bot commands on Telegram: {exc}")
+
 
 def build_application(token: str = "") -> Application:
     """Construct and configure the Telegram Application instance with all handlers."""
@@ -35,9 +60,14 @@ def build_application(token: str = "") -> Application:
     if not bot_token:
         raise ValueError("TELEGRAM_BOT_TOKEN must be provided to build application.")
 
-    app = ApplicationBuilder().token(bot_token).build()
+    async def _post_init(application: Application) -> None:
+        """Hook called by run_polling to set up commands and menu button."""
+        await setup_bot_commands(application.bot)
+
+    app = ApplicationBuilder().token(bot_token).post_init(_post_init).build()
 
     # 1. Command Handlers
+    app.add_handler(CommandHandler("menu", menu_command))
     app.add_handler(CommandHandler("start", start_command))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("programs", programs_command))
@@ -58,3 +88,4 @@ def build_application(token: str = "") -> Application:
     app.add_error_handler(error_handler)
 
     return app
+

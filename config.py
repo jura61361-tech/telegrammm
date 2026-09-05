@@ -24,7 +24,7 @@ GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
 WEBHOOK_SECRET: str = os.getenv("WEBHOOK_SECRET", "").strip()
 
 # Model and Constraints
-MODEL_NAME: str = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip()
+MODEL_NAME: str = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
 MAX_MESSAGE_LENGTH: int = 4000
 
 
