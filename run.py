@@ -8,29 +8,28 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
-from src import config
-from src.bot import build_application
+import config
+from bot import build_application
+from knowledge_base import kb
 
 logger = logging.getLogger("nsaf_bot.runner")
 
 
 def main() -> None:
-    """Initialize and run the Telegram bot using long-polling."""
+    """Initialize and run the Telegram bot in long-polling mode."""
     config.validate_config(require_telegram=True)
 
     if not config.TELEGRAM_BOT_TOKEN:
         print("=" * 65)
-        print("❌ កំហុស៖ មិនទាន់មាន TELEGRAM_BOT_TOKEN នៅឡើយទេ!")
-        print("Error: TELEGRAM_BOT_TOKEN is not defined.")
-        print("សូមបង្កើតឯកសារ .env ដោយចម្លងពី .env.example ហើយបញ្ចូល Bot Token របស់អ្នក។")
-        print("Please copy .env.example to .env and set your TELEGRAM_BOT_TOKEN.")
+        print("❌ កំហុស៖ មិនទាន់មាន TELEGRAM_BOT_TOKEN នៅក្នុងឯកសារ .env នៅឡើយទេ!")
+        print("Error: TELEGRAM_BOT_TOKEN is not defined in .env.")
         print("=" * 65)
         sys.exit(1)
 
     print("=" * 65)
-    print("🇰🇭 NSAF AI Information Assistant Telegram Bot (ម.ជ.ជ.)")
+    print("🇰🇭 មូលនិធិជាតិជំនួយសង្គម (ម.ជ.ជ. / NSAF) - Telegram AI Assistant")
     print(f"🔹 Gemini Model: {config.MODEL_NAME}")
-    print(f"🔹 Global Gemini Key: {'Configured ✅' if config.GEMINI_API_KEY else 'Not set (per-user /setkey mode) ⚠️'}")
+    print(f"🔹 Knowledge Items Loaded: {len(kb.get_all())} items in {len(kb.get_categories())} categories")
     print("🔹 Running in Local Long-Polling Mode...")
     print("👉 Press Ctrl+C to stop the bot.")
     print("=" * 65)

@@ -1,117 +1,138 @@
 # 🇰🇭 Cambodia NSAF Telegram AI Assistant (មូលនិធិជាតិជំនួយសង្គម - ម.ជ.ជ.)
 
-An asynchronous, production-ready Telegram AI Chatbot specialized as the official information assistant for Cambodia's National Social Assistance Fund (**NSAF / មូលនិធិជាតិជំនួយសង្គម** - https://nsaf.gov.kh).
-
-Built with:
-- **Python 3.10+**
-- **python-telegram-bot** (v20+ async)
-- **google-genai** (Google Gemini 2.5 Flash SDK)
-- **Dual Execution Modes**:
-  1. 💻 **Local Polling Mode** (for quick local development & testing)
-  2. ⚡ **Vercel Serverless Webhook Mode** (for 24/7 cloud hosting on Vercel)
+A production-ready, RAG-powered Telegram AI Chatbot specialized as the official information assistant for Cambodia's National Social Assistance Fund (**NSAF / មូលនិធិជាតិជំនួយសង្គម** - https://nsaf.gov.kh).
 
 ---
 
-## 📁 រចនាសម្ព័ន្ធគម្រោង / Project Structure
+## 🏗️ ស្ថាបត្យកម្ម RAG (Retrieval-Augmented Generation Architecture)
+
+ប្រព័ន្ធនេះមិនបញ្ចូលទិន្នន័យទាំងអស់ចូលទៅក្នុង System Prompt ដោយផ្ទាល់នោះទេ ប៉ុន្តែប្រើប្រាស់បច្ចេកវិទ្យា **RAG Layer** ដើម្បីទាញយកតែព័ត៌មានដែលពាក់ព័ន្ធនឹងសំណួររបស់អ្នកប្រើប្រាស់ពី **Knowledge Base (JSON)** មកផ្គួបជាមួយ **Gemini AI**៖
+
+```
+           🇰🇭 CITIZEN (ប្រជាពលរដ្ឋ)
+                     │
+                     ▼
+              📱 TELEGRAM BOT
+                     │
+                     ▼
+         🐍 PYTHON BACKEND (bot.py)
+                     │
+                     ▼
+            🔎 NSAF RETRIEVER (search.py)
+                     │
+       ┌─────────────┴─────────────┐
+       ▼                           ▼
+📚 15 KNOWLEDGE JSONS       🌐 OFFICIAL SOURCE
+(knowledge/*.json)          (https://nsaf.gov.kh)
+       │                           │
+       └─────────────┬─────────────┘
+                     ▼
+              🧠 GEMINI 2.5 / FLASH
+              (Context + Safety Rules)
+                     │
+                     ▼
+          💬 KHMER / ENGLISH ANSWER
+          (With Official Citations 📌)
+                     │
+                     ▼
+              📱 CITIZEN TELEGRAM
+```
+
+---
+
+## 📁 រចនាសម្ព័ន្ធគម្រោង (Project Structure)
 
 ```
 d:\telegram chat bot\
-├── .env.example              # គំរូកំណត់ Environment Variables
-├── requirements.txt          # បញ្ជី Dependencies
-├── vercel.json               # Vercel deployment configuration
-├── run.py                    # Local Polling Runner (python run.py)
-├── set_webhook.py            # ឧបករណ៍កំណត់/លុប Webhook សម្រាប់ Vercel
+├── bot.py                     # Main Application Builder & Handlers Registry
+├── config.py                  # Environment & Settings Configuration
+├── gemini.py                  # Gemini RAG Engine & User Memory Manager
+├── telegram_handlers.py       # Commands, Inline Keyboard Callbacks & Messages
+├── knowledge_base.py          # Knowledge Base Loader (15 JSON files)
+├── search.py                  # Language Detector & Topic Retriever
+├── utils.py                   # Message chunking (< 4000 chars safety margin)
+├── run.py                     # Local Long-Polling Runner (python run.py)
+├── set_webhook.py             # CLI Tool to set/delete Webhook for Vercel
 ├── api/
-│   └── index.py              # Vercel Serverless Function (Webhook Handler)
-└── src/
-    ├── __init__.py
-    ├── config.py             # គ្រប់គ្រង Settings & ENV
-    ├── nasf_prompt.py        # System Prompt & ចំណេះដឹង NSAF ផ្លូវការ (Khmer/English)
-    ├── session_store.py      # រក្សាទុក Chat Session & User API Keys ក្នុង Memory
-    ├── gemini_service.py     # Gemini 2.5 Flash Client & Multi-turn Chat logic
-    ├── bot.py                # Command & Message Handlers របស់ Telegram
-    └── utils.py              # មុខងារជំនួយ (Split long messages < 4000 chars)
+│   └── index.py               # Vercel Serverless Function (Webhook & Health Check)
+├── vercel.json                # Vercel deployment configuration
+├── knowledge/                 # មូលដ្ឋានទិន្នន័យផ្លូវការ ១៥ ឯកសារ
+│   ├── about_nsaf.json        # សាវតា ចក្ខុវិស័យ និងថ្នាក់ដឹកនាំ
+│   ├── family_package.json    # ក្របខណ្ឌកញ្ចប់គ្រួសារ និងការឧបត្ថម្ភគោល
+│   ├── pregnancy_children.json # ស្ត្រីមានផ្ទៃពោះ និងកុមារក្រោម ២ឆ្នាំ
+│   ├── vocational_training.json # កម្មវិធី TVET (ឥតគិតថ្លៃ + ២៨០,០០០៛/ខែ)
+│   ├── disability.json        # ជំនួយជនមានពិការភាព (២៨,០០០៛/ខែ)
+│   ├── elderly.json           # ជំនួយជនចាស់ជរា ៦០+ (២៨,០០០៛/ខែ)
+│   ├── scholarship.json       # អាហារូបករណ៍សិស្សក្រីក្រ (បឋម-វិទ្យាល័យ)
+│   ├── hiv_aids.json          # ជំនួយអ្នកផ្ទុកមេរោគអេដស៍ (២៨,០០០៛/ខែ)
+│   ├── equity_card.json       # ព័ត៌មានប័ណ្ណសមធម៌ (ក្រ១, ក្រ២) និងការស្នើសុំ
+│   ├── social_security.json   # របបសន្តិសុខសង្គមមន្ត្រីរាជការ និងយុទ្ធជន
+│   ├── emergency_assistance.json # ជំនួយទឹកជំនន់ និងសម្ពាធអតិផរណា
+│   ├── faq.json               # សំណួរ-ចម្លើយញឹកញាប់ និងការបើកប្រាក់នៅ Wing
+│   ├── announcements.json     # កាលវិភាគបើកផ្តល់ប្រាក់ប្រចាំខែ (ថ្ងៃទី២៥)
+│   ├── documents.json         # អនុក្រឹត្យលេខ ៦៨, អនុក្រឹត្យលេខ ២១០
+│   └── contact.json           # ខ្សែទូរស័ព្ទទាន់ហេតុការណ៍ និងអាសយដ្ឋាន
+├── tests/                     # Automated Test Suites
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## 🚀 របៀបតម្លើង និងដំណើរការលើកុំព្យូទ័រ (Local Mode)
+## 📋 ពាក្យបញ្ជា និងប៊ូតុងចុចក្នុង Telegram (Commands & Inline Keyboards)
+
+| Command | ការពិពណ៌នា |
+| :--- | :--- |
+| `/start` | សារស្វាគមន៍ផ្លូវការ និងការណែនាំអំពី Bot |
+| `/programs` | បង្ហាញ **Inline Keyboard** ជ្រើសរើសកម្មវិធីជំនួយសង្គមទាំង ៩ ផ្នែក |
+| `/faq` | សំណួរ-ចម្លើយដែលសួរញឹកញាប់ (របៀបបើកប្រាក់នៅ Wing, បាត់កូដ SMS, ...) |
+| `/contact` | លេខទូរស័ព្ទទាន់ហេតុការណ៍ (០៩២ ២១៩ ៨៨៨ / ០១៥ ២១៩ ៨៨៨ / ១៤១៩) និងទីស្នាក់ការ |
+| `/about` | សាវតារបស់ ម.ជ.ជ., ក្រសួងអាណាព្យាបាល (MoSVY, MEF) និងរចនាសម្ព័ន្ធ |
+| `/news` | សេចក្តីជូនដំណឹង និងកាលវិភាគបើកប្រាក់ប្រចាំខែ |
+| `/documents` | អនុក្រឹត្យលេខ ៦៨, អនុក្រឹត្យលេខ ២១០ និងលិខិតបទដ្ឋានផ្លូវការ |
+| `/reset` | សម្អាតប្រវត្តិសន្ទនារបស់អ្នកប្រើប្រាស់បច្ចុប្បន្ន |
+| `/help` | សេចក្តីណែនាំអំពីការប្រើប្រាស់ |
+
+---
+
+## 🚀 របៀបតម្លើង និងដំណើរការ (Quickstart Guide)
 
 ### ១. ដំឡើង Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-### ២. បង្កើតឯកសារ `.env`
-ចម្លងពី `.env.example` បង្កើតជា `.env`:
+### ២. កំណត់ឯកសារ `.env`
+ចម្លងពី `.env.example` ទៅជា `.env`៖
 ```env
-TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+TELEGRAM_BOT_TOKEN=8482185744:AAEZCb05XtLrJ-3IxC3xY-vv2lTbKSjhnJ0
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
-> *ចំណាំ៖ `GEMINI_API_KEY` មិនបង្ខំទេ ប្រសិនបើអ្នកចង់ឱ្យអ្នកប្រើប្រាស់វាយ API Key ផ្ទាល់ខ្លួនតាមរយៈ `/setkey`។*
 
-### ៣. ដំណើរការ Bot
+### ៣. ដំណើរការលើកុំព្យូទ័រ (Local Polling Mode)
 ```bash
 python run.py
 ```
-ពេលដំណើរការជោគជ័យ អ្នកអាចចូលទៅកាន់ Telegram ហើយវាយ `/start` ដើម្បីសាកល្បង!
+
+### ៤. Deploy ទៅកាន់ Vercel (24/7 Serverless Webhook)
+1. Push គម្រោងទៅ GitHub Repo របស់អ្នក។
+2. Import ចូលទៅក្នុង [Vercel](https://vercel.com) រួចកំណត់ Environment Variables (`TELEGRAM_BOT_TOKEN` និង `GEMINI_API_KEY`)។
+3. កំណត់ Webhook URL ទៅកាន់ Telegram ដោយប្រើ Script ជំនួយ៖
+   ```bash
+   python set_webhook.py --set https://your-project.vercel.app
+   ```
+4. ពិនិត្យមើលស្ថានភាព Webhook៖
+   ```bash
+   python set_webhook.py --info
+   ```
 
 ---
 
-## ☁️ របៀប Deploy ទៅកាន់ Vercel (Vercel Serverless Mode)
+## 🛡️ សុវត្ថិភាព និងវិធានការឆ្លើយតប (Safety Rules)
 
-### ១. Push កូដទៅកាន់ GitHub
-បង្កើត Git repository ហើយ push កូដទាំងអស់ទៅកាន់ GitHub របស់អ្នក៖
-```bash
-git init
-git add .
-git commit -m "Initial commit of NSAF Telegram Bot"
-git branch -M main
-git remote add origin <YOUR_GITHUB_REPO_URL>
-git push -u origin main
-```
-
-### ២. ភ្ជាប់ជាមួយ Vercel
-1. ចូលទៅកាន់ [Vercel Dashboard](https://vercel.com/dashboard)
-2. ចុច **Add New...** -> **Project** រួចជ្រើសរើស Repository របស់អ្នក
-3. នៅត្រង់ផ្នែក **Environment Variables** សូមបន្ថែម៖
-   - `TELEGRAM_BOT_TOKEN` = Bot Token ពី @BotFather
-   - `GEMINI_API_KEY` = Gemini API Key ពី Google AI Studio
-   - `WEBHOOK_SECRET` = (ស្រេចចិត្ត) លេខកូដសម្ងាត់ការពារ Webhook
-4. ចុច **Deploy**។
-
-### ៣. ចុះឈ្មោះ Webhook ទៅ Telegram
-បន្ទាប់ពី Vercel build ចប់ អ្នកនឹងទទួលបាន URL ឧទាហរណ៍៖ `https://nsaf-bot.vercel.app`។
-ដំណើរការបញ្ជាខាងក្រោមនៅលើ Terminal របស់អ្នកដើម្បីភ្ជាប់ Telegram Webhook ៖
-```bash
-python set_webhook.py --set https://nsaf-bot.vercel.app
-```
-ពិនិត្យមើលស្ថានភាព Webhook៖
-```bash
-python set_webhook.py --info
-```
-
-> 💡 **ចំណាំ៖** ប្រសិនបើចង់ប្តូរមក Run Local Polling វិញ សូមលុប Webhook ចេញជាមុនសិន ដោយប្រើ៖
-> ```bash
-> python set_webhook.py --delete
-> ```
-
----
-
-## 📋 បញ្ជីពាក្យបញ្ជាក្នុង Telegram / Available Commands
-
-| Command | ការពិពណ៌នា (Khmer) | Description (English) |
-| :--- | :--- | :--- |
-| `/start` | បង្ហាញសារស្វាគមន៍ និងព័ត៌មានអំពី NSAF | Welcome message & NSAF overview |
-| `/help` | សេចក្តីណែនាំអំពីការប្រើប្រាស់ និងលេខទូរស័ព្ទទាក់ទង | Usage guide & contact details |
-| `/setkey <KEY>` | កំណត់ Gemini API Key ផ្ទាល់ខ្លួន (សារនឹងលុបភ្លាមៗ) | Store user's Gemini key (message auto-deleted) |
-| `/clearkey` | លុប Gemini API Key ផ្ទាល់ខ្លួនចេញ | Remove user's stored custom key |
-| `/reset` | សម្អាតប្រវត្តិសន្ទនា ដើម្បីសួរប្រធានបទថ្មី | Reset ongoing conversation context |
-
----
-
-## 🛡️ សុវត្ថិភាព និងការសម្ងាត់ (Privacy & Security)
-- ពាក្យបញ្ជា `/setkey <API_KEY>` នឹងព្យាយាមលុប (delete) សាររបស់អ្នកប្រើប្រាស់ចេញពី Telegram Chat ភ្លាមៗ ដើម្បីកុំឱ្យបែកធ្លាយ Key នៅក្នុង Chat History។
-- ប្រព័ន្ធចងចាំការសន្ទនា (Multi-turn conversation) តាម Session របស់ User ម្នាក់ៗនៅក្នុង Memory។
-- សារវែងជាង 4,000 តួអក្សរ ត្រូវបានបំបែកជាចំណែកៗដោយស្វ័យប្រវត្តិដើម្បីការពារបញ្ហាលើសកំណត់របស់ Telegram (4,096 chars limit)។
-- ឆ្លើយតបតែប្រធានបទទាក់ទងនឹង មូលនិធិជាតិជំនួយសង្គម (NSAF), ប័ណ្ណសមធម៌ (IDPoor), កញ្ចប់គ្រួសារ, និងនីតិវិធីសាលាឃុំ/សង្កាត់ប៉ុណ្ណោះ។
+- **មិនបំផ្លើសទិន្នន័យ (No Hallucination):** Bot ឆ្លើយផ្អែកលើទិន្នន័យជាក់ស្តែងពី NSAF Official Knowledge Base ប៉ុណ្ណោះ។
+- **ការបញ្ជាក់សិទ្ធិ (Eligibility Disclaimer):** Bot មិនប្រើពាក្យថា *«អ្នកប្រាកដជាមានសិទ្ធិទទួលបានប្រាក់»* ឡើយ ប៉ុន្តែប្រើពាក្យថា *«តាមលក្ខខណ្ឌដែលបានផ្សព្វផ្សាយដោយ ម.ជ.ជ. អ្នកអាចមានសិទ្ធិ ប្រសិនបើបំពេញលក្ខខណ្ឌទាំងនេះ...»*។
+- **ប្រភពផ្លូវការ (Citations):** រាល់ចម្លើយសំខាន់ៗសុទ្ធតែភ្ជាប់ជាមួយតំណភ្ជាប់ប្រភពផ្លូវការពី [https://nsaf.gov.kh/](https://nsaf.gov.kh/)។
+- **ការសម្ងាត់ (Privacy):** Bot មិនស្នើសុំលេខសម្ងាត់ធនាគារ លេខកាត ឬទិន្នន័យផ្ទាល់ខ្លួនដែលមិនចាំបាច់ឡើយ។

@@ -3,16 +3,23 @@
 import asyncio
 import json
 import logging
+import sys
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 from typing import Optional
 
+# Ensure project root is on sys.path
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from telegram import Update
-from src import config
-from src.bot import build_application
+import config
+from bot import build_application
+from knowledge_base import kb
 
 logger = logging.getLogger("nsaf_bot.webhook")
 
-# Maintain persistent loop and application instance across warm serverless invocations
 _loop: Optional[asyncio.AbstractEventLoop] = None
 _app = None
 
@@ -49,6 +56,7 @@ class handler(BaseHTTPRequestHandler):
             "service": "Cambodia NSAF Telegram AI Assistant (ម.ជ.ជ.)",
             "model": config.MODEL_NAME,
             "mode": "vercel_serverless_webhook",
+            "knowledge_items_loaded": len(kb.get_all()),
             "has_telegram_token": bool(config.TELEGRAM_BOT_TOKEN),
             "has_gemini_key": bool(config.GEMINI_API_KEY),
         }
@@ -56,17 +64,14 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Handle incoming Telegram webhook updates (POST from Telegram servers)."""
-        # 1. Verify webhook secret token if configured
         if config.WEBHOOK_SECRET:
             secret_header = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
             if secret_header != config.WEBHOOK_SECRET:
-                logger.warning("Rejected webhook request: Invalid secret token.")
                 self.send_response(403)
                 self.end_headers()
                 self.wfile.write(b"Forbidden: Invalid webhook secret")
                 return
 
-        # 2. Read request body
         content_length = int(self.headers.get("Content-Length", 0))
         if content_length <= 0:
             self.send_response(400)
@@ -78,13 +83,11 @@ class handler(BaseHTTPRequestHandler):
         try:
             update_data = json.loads(body.decode("utf-8"))
         except Exception as exc:
-            logger.error(f"Failed to parse JSON body: {exc}")
             self.send_response(400)
             self.end_headers()
             self.wfile.write(f"Bad Request: Invalid JSON: {exc}".encode("utf-8"))
             return
 
-        # 3. Process update through Telegram Application
         async def process() -> None:
             app = await get_initialized_app()
             update = Update.de_json(data=update_data, bot=app.bot)
@@ -94,8 +97,6 @@ class handler(BaseHTTPRequestHandler):
         try:
             loop = get_event_loop()
             loop.run_until_complete(process())
-
-            # Return 200 OK immediately to acknowledge receipt to Telegram
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.end_headers()
