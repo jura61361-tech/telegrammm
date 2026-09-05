@@ -169,6 +169,21 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             )
 
 
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Log the error and inform the user if possible."""
+    logger.error(f"Exception while handling update: {context.error}", exc_info=context.error)
+    if isinstance(update, Update) and update.effective_message:
+        try:
+            await update.effective_message.reply_text(
+                "⚠️ **សូមអភ័យទោស មានបញ្ហាបច្ចេកទេសមួយបានកើតឡើង។**\n"
+                "សូមសាកល្បងសួរម្តងទៀត ឬប្រើ `/reset` ដើម្បីចាប់ផ្តើមជាថ្មី។\n"
+                "*(An unexpected error occurred. Please try again or use /reset)*",
+                parse_mode=ParseMode.MARKDOWN,
+            )
+        except Exception:
+            pass
+
+
 def build_application(token: str = "") -> Application:
     """
     Construct and configure the Telegram Application instance with all handlers.
@@ -189,5 +204,8 @@ def build_application(token: str = "") -> Application:
 
     # Register message handler for regular text (excluding commands)
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+
+    # Register global error handler
+    app.add_error_handler(error_handler)
 
     return app

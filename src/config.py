@@ -25,7 +25,7 @@ GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
 WEBHOOK_SECRET: str = os.getenv("WEBHOOK_SECRET", "").strip()
 
 # Gemini AI Model Configuration
-MODEL_NAME: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+MODEL_NAME: str = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip()
 
 # Telegram Message Limit (Telegram default is 4096, keep safety margin at 4000)
 MAX_MESSAGE_LENGTH: int = 4000

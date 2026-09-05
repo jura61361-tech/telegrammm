@@ -72,17 +72,18 @@ class GeminiService:
                 "សូមពិនិត្យមើល API Key ឬប្រើ `/reset` ដើម្បីសាកល្បងម្តងទៀត។"
             )
 
-    async def send_message(self, user_id: int, user_text: str) -> str:
+    async def send_message(self, user_id: int, text: str = "", user_text: str = "") -> str:
         """
         Send a user message to Gemini chat session and return response text.
         Handles rate limits, invalid keys, and general exceptions gracefully.
         """
+        message_to_send = (text or user_text).strip()
         chat, error = self._get_or_create_chat(user_id)
         if error:
             return error
 
         try:
-            response = await chat.send_message(user_text)
+            response = await chat.send_message(message_to_send)
             if response and response.text:
                 return response.text.strip()
             return "សូមអភ័យទោស ខ្ញុំមិនអាចបង្កើតចម្លើយបានទេនៅពេលនេះ។ សូមសាកល្បងសួរម្តងទៀត។"
