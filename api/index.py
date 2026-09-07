@@ -39,6 +39,7 @@ async def get_initialized_app():
     if _app is None:
         _app = build_application()
         await _app.initialize()
+        await _app.start()
         await setup_bot_commands(_app.bot)
         logger.info("Telegram Application initialized for webhook.")
     return _app
