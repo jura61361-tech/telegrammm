@@ -107,7 +107,7 @@ pip install -r requirements.txt
 ### ២. កំណត់ឯកសារ `.env`
 ចម្លងពី `.env.example` ទៅជា `.env`៖
 ```env
-TELEGRAM_BOT_TOKEN=8482185744:AAEZCb05XtLrJ-3IxC3xY-vv2lTbKSjhnJ0
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
