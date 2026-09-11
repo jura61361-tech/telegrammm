@@ -36,7 +36,7 @@ def main() -> None:
 
     try:
         app = build_application()
-        app.run_polling(drop_pending_updates=True)
+        app.run_polling(drop_pending_updates=False)
     except KeyboardInterrupt:
         print("\n👋 Bot stopped by user. Goodbye!")
     except Exception as exc:

@@ -160,13 +160,24 @@ def get_faq_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(keyboard)
 
 
+async def safe_reply(target, text: str, **kwargs):
+    """Safely reply with Markdown, automatically falling back to plain text if markdown parsing fails."""
+    parse_mode = kwargs.pop("parse_mode", ParseMode.MARKDOWN)
+    reply_fn = target.reply_text if hasattr(target, "reply_text") else target.message.reply_text
+    try:
+        return await reply_fn(text, parse_mode=parse_mode, **kwargs)
+    except Exception as exc:
+        logger.warning(f"Markdown reply failed ({exc}), falling back to plain text.")
+        return await reply_fn(text, parse_mode=None, **kwargs)
+
+
 # Command Handlers
 async def menu_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /menu command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             MAIN_MENU_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             reply_markup=get_main_menu_keyboard(),
         )
 
@@ -174,9 +185,9 @@ async def menu_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /start command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             START_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
 
@@ -184,9 +195,9 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /help command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             HELP_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
 
@@ -194,10 +205,10 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 async def programs_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /programs command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             "🇰🇭 **កម្មវិធីជាតិជំនួយសង្គម ម.ជ.ជ. (NSAF Programs)**\n\n"
             "សូមជ្រើសរើសកម្មវិធីដែលលោកអ្នកចង់ស្វែងយល់បន្ថែម៖",
-            parse_mode=ParseMode.MARKDOWN,
             reply_markup=get_programs_keyboard(),
         )
 
@@ -205,10 +216,10 @@ async def programs_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 async def faq_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /faq command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             "❓ **សំណួរដែលសួរញឹកញាប់ (NSAF FAQs)**\n\n"
             "សូមចុចលើប្រធានបទសំណួរខាងក្រោម ដើម្បីពិនិត្យចម្លើយផ្លូវការ៖",
-            parse_mode=ParseMode.MARKDOWN,
             reply_markup=get_faq_keyboard(),
         )
 
@@ -216,9 +227,9 @@ async def faq_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 async def contact_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /contact command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             CONTACT_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
 
@@ -226,9 +237,9 @@ async def contact_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 async def about_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handler for /about command."""
     if update.message:
-        await update.message.reply_text(
+        await safe_reply(
+            update.message,
             ABOUT_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
 
@@ -248,9 +259,9 @@ async def news_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     else:
         text = "📢 **សេចក្តីជូនដំណឹង ម.ជ.ជ.៖** ការបើកផ្តល់ប្រាក់ឧបត្ថម្ភកញ្ចប់គ្រួសារត្រូវបានដំណើរការចាប់ពីថ្ងៃទី២៥ នៃខែនីមួយៗតទៅ។"
 
-    await update.message.reply_text(
+    await safe_reply(
+        update.message,
         text,
-        parse_mode=ParseMode.MARKDOWN,
         disable_web_page_preview=True,
     )
 
@@ -265,9 +276,9 @@ async def documents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         parts.append(f"• **{d.get('title')}**\n  {d.get('answer')}\n  🔗 [តំណភ្ជាប់ឯកសារផ្លូវការ]({d.get('source_url')})\n")
     parts.append("📌 គេហទំព័រច្បាប់ពេញលេញ៖ https://nsaf.gov.kh/")
 
-    await update.message.reply_text(
+    await safe_reply(
+        update.message,
         "\n".join(parts),
-        parse_mode=ParseMode.MARKDOWN,
         disable_web_page_preview=True,
     )
 
@@ -278,10 +289,10 @@ async def reset_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         return
     user_id = update.effective_user.id
     conversation_manager.reset(user_id)
-    await update.message.reply_text(
+    await safe_reply(
+        update.message,
         "🔄 **បានសម្អាតប្រវត្តិសន្ទនារបស់អ្នករួចរាល់ហើយ!**\n"
         "*(Your conversation memory has been cleared. You can start a fresh topic!)*",
-        parse_mode=ParseMode.MARKDOWN,
     )
 
 
@@ -311,35 +322,35 @@ async def button_callback_handler(update: Update, context: ContextTypes.DEFAULT_
     }
 
     if data == "main_menu":
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             MAIN_MENU_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             reply_markup=get_main_menu_keyboard(),
         )
         return
 
     if data == "menu_programs":
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             "🇰🇭 **កម្មវិធីជាតិជំនួយសង្គម ម.ជ.ជ. (NSAF Programs)**\n\n"
             "សូមជ្រើសរើសកម្មវិធីដែលលោកអ្នកចង់ស្វែងយល់បន្ថែម៖",
-            parse_mode=ParseMode.MARKDOWN,
             reply_markup=get_programs_keyboard(),
         )
         return
 
     if data == "menu_faq":
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             "❓ **សំណួរដែលសួរញឹកញាប់ (NSAF FAQs)**\n\n"
             "សូមចុចលើប្រធានបទសំណួរខាងក្រោម ដើម្បីពិនិត្យចម្លើយផ្លូវការ៖",
-            parse_mode=ParseMode.MARKDOWN,
             reply_markup=get_faq_keyboard(),
         )
         return
 
     if data == "menu_contact":
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             CONTACT_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
         return
@@ -355,9 +366,9 @@ async def button_callback_handler(update: Update, context: ContextTypes.DEFAULT_
             )
         else:
             text = "📢 **សេចក្តីជូនដំណឹង ម.ជ.ជ.៖** ការបើកផ្តល់ប្រាក់ឧបត្ថម្ភកញ្ចប់គ្រួសារត្រូវបានដំណើរការចាប់ពីថ្ងៃទី២៥ នៃខែនីមួយៗតទៅ។"
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             text,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
         return
@@ -368,25 +379,25 @@ async def button_callback_handler(update: Update, context: ContextTypes.DEFAULT_
         for d in doc_items:
             parts.append(f"• **{d.get('title')}**\n  {d.get('answer')}\n  🔗 [តំណភ្ជាប់ឯកសារផ្លូវការ]({d.get('source_url')})\n")
         parts.append("📌 គេហទំព័រច្បាប់ពេញលេញ៖ https://nsaf.gov.kh/")
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             "\n".join(parts),
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
         return
 
     if data == "menu_about":
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             ABOUT_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
         return
 
     if data == "menu_help":
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             HELP_TEXT,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
         return
@@ -394,10 +405,10 @@ async def button_callback_handler(update: Update, context: ContextTypes.DEFAULT_
     if data == "menu_reset":
         user_id = update.effective_user.id
         conversation_manager.reset(user_id)
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             "🔄 **បានសម្អាតប្រវត្តិសន្ទនារបស់អ្នករួចរាល់ហើយ!**\n"
             "*(Your conversation memory has been cleared. You can start a fresh topic!)*",
-            parse_mode=ParseMode.MARKDOWN,
         )
         return
 
@@ -415,9 +426,9 @@ async def button_callback_handler(update: Update, context: ContextTypes.DEFAULT_
         else:
             reply_text = f"ព័ត៌មានអំពី {title}៖ សូមចូលមើលនៅ https://nsaf.gov.kh"
 
-        await query.message.reply_text(
+        await safe_reply(
+            query.message,
             reply_text,
-            parse_mode=ParseMode.MARKDOWN,
             disable_web_page_preview=True,
         )
 
@@ -444,19 +455,11 @@ async def handle_text_message(update: Update, context: ContextTypes.DEFAULT_TYPE
     # Split long messages if > 4,000 characters
     chunks = split_message(answer, max_length=MAX_MESSAGE_LENGTH)
     for chunk in chunks:
-        try:
-            await update.message.reply_text(
-                chunk,
-                parse_mode=ParseMode.MARKDOWN,
-                disable_web_page_preview=True,
-            )
-        except Exception as md_err:
-            logger.warning(f"Markdown render failed, falling back to plain text: {md_err}")
-            await update.message.reply_text(
-                chunk,
-                parse_mode=None,
-                disable_web_page_preview=True,
-            )
+        await safe_reply(
+            update.message,
+            chunk,
+            disable_web_page_preview=True,
+        )
 
 
 # Global Error Handler
@@ -465,11 +468,11 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
     logger.error(f"Uncaught exception handling update: {context.error}", exc_info=context.error)
     if isinstance(update, Update) and update.effective_message:
         try:
-            await update.effective_message.reply_text(
+            await safe_reply(
+                update.effective_message,
                 "⚠️ **សូមអភ័យទោស មានបញ្ហាបច្ចេកទេសមួយបានកើតឡើង។**\n"
                 "សូមសាកល្បងសួរម្តងទៀត ឬប្រើ `/reset` ដើម្បីចាប់ផ្តើមជាថ្មី។\n"
                 "*(An unexpected error occurred. Please try again or use /reset)*",
-                parse_mode=ParseMode.MARKDOWN,
             )
         except Exception:
             pass
